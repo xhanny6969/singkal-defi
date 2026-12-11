@@ -1,0 +1,50 @@
+# Publishes the frontend to GitHub Pages. It reads the committed
+# deployments/preprod.json and talks to preprod through the public Koios API,
+# so no provider key is needed or published.
+name: pages
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: extractions/setup-just@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: aiken-lang/setup-aiken@v1
+        with:
+          version: v1.1.24
+      - name: Build blueprint, off-chain library and frontend
+        env:
+          VITE_BASE: /singkal-defi/
+        run: just frontend-build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: frontend/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
