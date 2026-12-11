@@ -197,7 +197,7 @@ async function main() {
           treasury,
           mintFee: 2n * ADA,
           marketFeeBps: 100n,
-          minMarketFee: 1n * ADA,
+          minMarketFee: 2n * ADA,
         }),
         dep,
       );

@@ -116,7 +116,7 @@ const lovelaceAt = async (provider: YaciProvider, address: string) =>
         treasury: treasury.address,
         mintFee: 2_000_000n,
         marketFeeBps: 100n,
-        minMarketFee: 1_000_000n,
+        minMarketFee: 2_000_000n,
       }),
     );
     expect((await asIssuer.fees()).treasury).toBe(treasury.address);
@@ -176,7 +176,8 @@ const lovelaceAt = async (provider: YaciProvider, address: string) =>
     expect((await asBuyer.positions()).map((p) => p.id)).not.toContain(positionId);
     expect(await asBuyer.heldPositionIds()).not.toContain(positionId);
 
-    // --- the treasury earned the mint fee (2 ada) and the market fee (1 ada)
-    expect((await lovelaceAt(provider, treasury.address)) - treasuryStart).toBe(3_000_000n);
+    // --- the treasury earned the mint fee (2 ada) and the market fee
+    // (max(2 ada floor, 1% of 50 ada) = 2 ada)
+    expect((await lovelaceAt(provider, treasury.address)) - treasuryStart).toBe(4_000_000n);
   }, 420_000);
 });

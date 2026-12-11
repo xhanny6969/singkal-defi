@@ -84,6 +84,9 @@ export const SETTINGS_TOKEN_NAME = "73657474696e6773";
 /** Ada kept on vesting locks and continuations (min-UTxO head-room). */
 export const LOCK_MIN_LOVELACE = 2_000_000n;
 
+/** Smallest fee output the builders create (a tagged output needs min-UTxO). */
+export const FEE_OUTPUT_MIN_LOVELACE = 1_500_000n;
+
 /** Ada kept on the settings UTxO (NFT + inline fee configuration). */
 export const SETTINGS_MIN_LOVELACE = 3_000_000n;
 
@@ -566,7 +569,8 @@ export class Unlockd {
         }),
         output({
           address: fees.treasury,
-          value: { lovelace: fee },
+          // The validator accepts any amount >= fee; never below min-UTxO.
+          value: { lovelace: fee > FEE_OUTPUT_MIN_LOVELACE ? fee : FEE_OUTPUT_MIN_LOVELACE },
           datum: { type: "inline", data: tag },
         }),
         referenceInput({ utxo: settings }),
