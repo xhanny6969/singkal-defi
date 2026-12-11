@@ -38,6 +38,8 @@ if (requireDevnet && indexerUrl !== "" && !hasBundledBlueprint()) {
 }
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const t0 = Date.now();
+const step = (name: string) => console.log(`[devnet e2e +${Math.round((Date.now() - t0) / 1000)}s] ${name}`);
 
 async function poll<T>(fn: () => Promise<T>, ok: (v: T) => boolean, tries = 90, ms = 1000): Promise<T> {
   let last!: T;
@@ -101,6 +103,7 @@ const lovelaceAt = async (provider: YaciProvider, address: string) =>
     const make = (wallet: MeshWallet, deployment: UnlockdDeployment) =>
       new Unlockd({ provider, network, wallet, deployment, validityLagMs: 3_000 });
 
+    step("wallets funded");
     // --- deploy: library settings_typed + registration of our withdraw-0 script
     const seedUtxo = (await provider.fetchAddressUTxOs(issuer.address))[0];
     const deployment = Unlockd.planDeployment({
@@ -122,6 +125,7 @@ const lovelaceAt = async (provider: YaciProvider, address: string) =>
     expect((await asIssuer.fees()).treasury).toBe(treasury.address);
     await submit(provider, await asIssuer.registerPosition());
 
+    step("settings launched, position script registered");
     // --- mint: 100 ada vesting over 40 s
     const start = Date.now();
     const end = start + 40_000;
@@ -135,6 +139,7 @@ const lovelaceAt = async (provider: YaciProvider, address: string) =>
     expect((await asIssuer.positions()).map((p) => p.id)).toContain(positionId);
     expect(await asIssuer.heldPositionIds()).toContain(positionId);
 
+    step("position minted");
     // --- partial claim by the issuer (the first holder)
     await wait(12_000);
     await submit(provider, await asIssuer.claim(positionId));
@@ -142,6 +147,7 @@ const lovelaceAt = async (provider: YaciProvider, address: string) =>
     expect(afterClaim.utxo.value.lovelace).toBeLessThan(100_000_000n + LOCK_MIN_LOVELACE);
     expect(afterClaim.datum.endTime).toBe(end);
 
+    step("partial claim by the issuer");
     // --- list for 50 ada, the buyer buys it
     await submit(provider, await asIssuer.list(positionId, 50_000_000n));
     const asBuyer = make(buyer.wallet, deployment);
@@ -151,6 +157,7 @@ const lovelaceAt = async (provider: YaciProvider, address: string) =>
     expect(await asBuyer.heldPositionIds()).toContain(positionId);
     expect(await asIssuer.heldPositionIds()).not.toContain(positionId);
 
+    step("listed and bought");
     // --- attack: the former holder claims without the holder token. The
     // library validator accepts the withdraw-0 as authorization, so only our
     // position script stands in the way; evaluation must fail.
@@ -170,12 +177,14 @@ const lovelaceAt = async (provider: YaciProvider, address: string) =>
       ),
     ).rejects.toThrow();
 
+    step("former holder's claim rejected");
     // --- final claim by the buyer after end_time: everything out, pair burned
     await wait(Math.max(0, end - Date.now()) + 8_000);
     await submit(provider, await asBuyer.claim(positionId));
     expect((await asBuyer.positions()).map((p) => p.id)).not.toContain(positionId);
     expect(await asBuyer.heldPositionIds()).not.toContain(positionId);
 
+    step("final claim, pair burned");
     // --- the treasury earned the mint fee (2 ada) and the market fee
     // (max(2 ada floor, 1% of 50 ada) = 2 ada)
     expect((await lovelaceAt(provider, treasury.address)) - treasuryStart).toBe(4_000_000n);

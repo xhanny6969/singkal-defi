@@ -211,6 +211,27 @@ CI (`.github/workflows/ci.yml`) runs `just build`, `just test` with
 `CARDANO_INIT_REQUIRE_DEVNET=1` (a skipped devnet test fails the run) and the
 frontend production build on every push.
 
+## Tooling notes from building this
+
+Things we hit while building, for the cardano-init and ContractsLibrary teams:
+
+- `cardano-init` has a `--contracts-library` flag (it is in the CI matrix and
+  snapshots), but neither the README nor `cardano-init help` examples mention
+  it; we only found it while reading the CI workflow, after the first commit.
+- Yaci DevKit's npm package ships Linux x64 and macOS arm64 binaries only, so
+  on Windows `just test` cannot start the devnet; we ran the devnet suite in
+  GitHub Actions. `cardano-init doctor` on Windows does not warn about this.
+- ContractsLibrary `launchParts` defaults the settings output to 1.5 ada, below
+  min-UTxO once the datum carries an address; the devnet test caught it. Same
+  pattern for any tagged fee output under ~1.2 ada.
+- MeshJS 2.0.1 `new KoiosProvider(url)` sends `Authorization: Bearer undefined`,
+  Koios answers 403, and the provider returns `[]` instead of an error, so a
+  funded wallet looks empty. Separately, Koios' public API sends no
+  `Access-Control-Allow-Origin` on responses, so browsers cannot call it directly.
+- The authorization docs' warning that one withdraw-0 satisfies every
+  `is_authorized` check for that credential shaped our design: the
+  authorizer inspects every vesting input that relies on it.
+
 ## Repository layout
 
 ```
