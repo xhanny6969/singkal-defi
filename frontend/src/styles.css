@@ -383,6 +383,7 @@ input {
   color: var(--muted);
   width: 40%;
   padding-right: 12px;
+  overflow-wrap: normal;
 }
 
 .foot {

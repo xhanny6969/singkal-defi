@@ -1,5 +1,5 @@
 // Chain access for the browser: the recorded preprod deployment, a provider
-// chosen from the environment, and CIP-30 wallet discovery.
+// chosen from the environment or the visitor, and CIP-30 wallet discovery.
 import {
   BlockfrostProvider,
   koiosProvider,
@@ -23,26 +23,57 @@ const found = import.meta.glob<DeploymentRecord>("../../deployments/preprod.json
 export const deployment: DeploymentRecord | undefined = Object.values(found)[0];
 
 const env = import.meta.env;
+const KEY_STORAGE = "unlockd.blockfrostProjectId";
 
-export function providerLabel(): string {
-  if (env.VITE_BLOCKFROST_PROJECT_ID) return "Blockfrost";
-  if (env.VITE_DEMETER_API_KEY) return "Demeter";
-  return "Koios";
+export interface ProviderChoice {
+  provider: UnlockdProvider;
+  label: string;
 }
 
-export function createProvider(): UnlockdProvider {
-  if (env.VITE_BLOCKFROST_PROJECT_ID) return new BlockfrostProvider(env.VITE_BLOCKFROST_PROJECT_ID);
-  if (env.VITE_DEMETER_API_KEY) {
-    return new BlockfrostProvider(
-      `https://${env.VITE_DEMETER_API_KEY}.cardano-preprod.blockfrost-m1.demeter.run/api/v0`,
-    );
+/**
+ * Which provider this page uses, in order:
+ *   1. VITE_BLOCKFROST_PROJECT_ID or VITE_DEMETER_API_KEY from .env.local;
+ *   2. a Blockfrost project id the visitor saved in this browser;
+ *   3. on the dev server (`just frontend`), Koios through the same-origin
+ *      proxy in vite.config.ts (Koios' public tier sends no CORS header);
+ *   4. otherwise none: the page asks for a key.
+ */
+export function chooseProvider(): ProviderChoice | null {
+  if (env.VITE_BLOCKFROST_PROJECT_ID) {
+    return { provider: new BlockfrostProvider(env.VITE_BLOCKFROST_PROJECT_ID), label: "Blockfrost" };
   }
-  return koiosProvider("preprod", env.VITE_KOIOS_API_KEY || undefined);
+  if (env.VITE_DEMETER_API_KEY) {
+    return {
+      provider: new BlockfrostProvider(
+        `https://${env.VITE_DEMETER_API_KEY}.cardano-preprod.blockfrost-m1.demeter.run/api/v0`,
+      ),
+      label: "Demeter",
+    };
+  }
+  const saved = localStorage.getItem(KEY_STORAGE);
+  if (saved) return { provider: new BlockfrostProvider(saved), label: "Blockfrost (key saved in this browser)" };
+  if (env.DEV) {
+    return {
+      provider: koiosProvider("preprod", env.VITE_KOIOS_API_KEY || undefined, `${window.location.origin}/koios`),
+      label: "Koios (through the dev server)",
+    };
+  }
+  return null;
 }
 
-export const provider = createProvider();
+export function saveBlockfrostKey(projectId: string): void {
+  localStorage.setItem(KEY_STORAGE, projectId.trim());
+}
 
-export function makeUnlockd(wallet?: TxWallet): Unlockd | undefined {
+export function forgetBlockfrostKey(): void {
+  localStorage.removeItem(KEY_STORAGE);
+}
+
+export function hasSavedKey(): boolean {
+  return localStorage.getItem(KEY_STORAGE) !== null;
+}
+
+export function makeUnlockd(provider: UnlockdProvider, wallet?: TxWallet): Unlockd | undefined {
   if (!deployment) return undefined;
   return new Unlockd({ provider, network: "preprod", wallet, deployment });
 }

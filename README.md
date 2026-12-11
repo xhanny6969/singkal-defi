@@ -10,7 +10,7 @@ or sell it to a buyer who then claims the rest. A team allocation, an investor
 tranche or a grant becomes a position that can change hands before it unlocks,
 without the issuer re-locking anything.
 
-- Frontend: `just frontend` (Cardano preprod, see [Run it](#run-it))
+- Frontend: `just frontend` (Cardano preprod, see [Run it](#run-it)); hosted copy at https://xhanny6969.github.io/singkal-defi/
 - Pitch: [`pitch/pitch-deck.pdf`](pitch/pitch-deck.pdf)
 - Preprod deployment: [Deployed on preprod](#deployed-on-preprod)
 
@@ -141,8 +141,30 @@ the assumptions; no traction figures are claimed because there are none yet.
 
 ## Deployed on preprod
 
-> Pending: the preprod deployment runs as soon as the deployer wallet is funded
-> from the faucet. This table is then filled from `deployments/preprod.json`.
+Recorded in [`deployments/preprod.json`](deployments/preprod.json), which the
+CLI and the frontend read. Every script below is deployed by address (scripts
+are attached to the transactions that use them; no reference-script UTxOs).
+
+| Script | Kind | Hash / policy id | Address |
+|---|---|---|---|
+| `position` (new) | policy id of the token pairs, stake credential, vesting beneficiary | `57ae40cd968edbd2b4132f30dfe1191fd736cf7bd734ae8974c5ab23` | withdraw-0 credential (registered in `a6eda4f1…`) |
+| `market` (new) | spend | `8e0c44ab61cf338bf9a83470aaa2b04db86d2a79cb4314dc02e20a84` | `addr_test1wz8qc39tv88n8zle4q68p24zkpxmsmf20895x9xuqt3q4pqpqxzvp` |
+| `linear_vesting` (ContractsLibrary) | spend | `22de5b9b3db7c2e9f7cef943d5c8a6e667193114328c9676276a8bb1` | `addr_test1wq3dukum8kmu960hemu584wg5mnxwxf3zsege9nkya4ghvg0mmkaq` |
+| `settings_typed` (ContractsLibrary) | spend + policy id of the settings NFT | `20acbfa284e5392c06101c18ec628ac321071ef4f6c28011b8990208` | `addr_test1wqs2e0azsnjnjtqxzqwp3mrz3tpjzpc77nmv9qq3hzvsyzq2t8xnr` |
+
+Live transactions (two test wallets, the issuer and a buyer):
+
+| Step | Transaction |
+|---|---|
+| Launch the fee settings (library `launchParts`) | [`c05abb37…7f29`](https://preprod.cardanoscan.io/transaction/c05abb376378a63e27729364c0b519ceb2ae035cb109e3c17a0adc19960a7f29) |
+| Register the `position` stake credential (`publish`) | [`a6eda4f1…dd7f`](https://preprod.cardanoscan.io/transaction/a6eda4f1f48e0423fd6c799a0f771771eb83b96b0cf2ecacc607b791a491dd7f) |
+| Issue stream `998cc510…`: 100 tada over 20 minutes | [`7518b7d6…8298`](https://preprod.cardanoscan.io/transaction/7518b7d62b36e6f901954bac8824fb1ad4b401b04985d09a7b2a83488ee18298) |
+| Partial claim by the issuer (holder) | [`3197f1e8…124d`](https://preprod.cardanoscan.io/transaction/3197f1e846127b3d4cdba8ad6cb29d9c86c93af13d58fa68a7fdd6d244f3124d) |
+| List the stream for 60 tada | [`0f88e698…f9fc`](https://preprod.cardanoscan.io/transaction/0f88e6981419312b1258ccc1d092f08b2a44e9cf40c3066fbdb240385c63f9fc) |
+| Buy by a second wallet (seller paid 58, treasury 2) | [`91a17e54…b8a2`](https://preprod.cardanoscan.io/transaction/91a17e544d4ba1f3e628009ed971d502e58c13be8acf29398c3b4534db45b8a2) |
+| Partial claim by the buyer, the new holder | [`3103fc5c…00fe8`](https://preprod.cardanoscan.io/transaction/3103fc5cd9356f2ed4beb9fe3d06fe2bb9d7a3d91527a5b240510bdc87e00fe8) |
+| Final claim by the buyer, pair burned | [`6adafedc…9cf4`](https://preprod.cardanoscan.io/transaction/6adafedc3fcbdaeed641080021043804a8e5185377c38e6f42fa0bbb51319cf4) |
+| Issue stream `d211c9a7…` (50 tada over 3 days), listed for 35 tada and left open for anyone to buy | [`fe55f1b3…a7d8`](https://preprod.cardanoscan.io/transaction/fe55f1b365646e630a5397ca41692546bceb3277d00c578a457fdff4687da7d8), [`c3ce9e37…9471`](https://preprod.cardanoscan.io/transaction/c3ce9e3785c42913ce01bf75f60b5443961c336fbe794e521380a5bd3d7d9471) |
 
 ## Run it
 
@@ -161,8 +183,15 @@ just frontend   # web app on http://127.0.0.1:5173 against preprod
 The frontend reads `deployments/preprod.json` and talks to preprod through
 Blockfrost, Demeter or Koios. Copy `frontend/.env.example` to
 `frontend/.env.local` and set `VITE_BLOCKFROST_PROJECT_ID` (or
-`VITE_DEMETER_API_KEY`); with no key it uses the public Koios API. Connect a
-CIP-30 wallet (Eternl, Lace) switched to preprod.
+`VITE_DEMETER_API_KEY`). With no key, `just frontend` still works: the dev
+server proxies the public Koios API (Koios answers browsers without a CORS
+header, so a direct call from the page fails). Connect a CIP-30 wallet
+(Eternl, Lace) switched to preprod.
+
+A hosted copy is built by `.github/workflows/pages.yml` at
+https://xhanny6969.github.io/singkal-defi/. It has no server to proxy through,
+so it asks the visitor for a Blockfrost preprod project id and keeps it in that
+browser only; no key is committed or published.
 
 Command line, against preprod (copy `off-chain/.env.example` to
 `off-chain/.env.local`; `new-wallet` writes throwaway test mnemonics there):

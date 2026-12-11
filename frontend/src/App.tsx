@@ -13,12 +13,16 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import {
   type Cip30Api,
+  chooseProvider,
   deployment,
   explorer,
+  forgetBlockfrostKey,
+  hasSavedKey,
   type InjectedWallet,
   injectedWallets,
   makeUnlockd,
-  providerLabel,
+  type ProviderChoice,
+  saveBlockfrostKey,
 } from "./chain";
 import { ADA, ada, adaFigures, date, short } from "./format";
 import { StreamBar } from "./StreamBar";
@@ -43,7 +47,11 @@ export function App() {
   const [now, setNow] = useState(() => Date.now());
   const [refresh, setRefresh] = useState(0);
 
-  const unlockd = useMemo(() => makeUnlockd(wallet?.api as TxWallet | undefined), [wallet]);
+  const [choice, setChoice] = useState<ProviderChoice | null>(() => chooseProvider());
+  const unlockd = useMemo(
+    () => (choice ? makeUnlockd(choice.provider, wallet?.api as TxWallet | undefined) : undefined),
+    [choice, wallet],
+  );
 
   const [fees, setFees] = useState<Load<FeeConfig>>({ kind: "loading" });
   const [positions, setPositions] = useState<Load<Position[]>>({ kind: "loading" });
@@ -102,6 +110,19 @@ export function App() {
     } catch (err) {
       setWalletError(`${w.name} refused the connection: ${message(err)}`);
     }
+  }
+
+  if (deployment && !choice) {
+    return (
+      <Shell wallet={null} onConnect={connect} walletError={null}>
+        <KeyForm
+          onSave={(key) => {
+            saveBlockfrostKey(key);
+            setChoice(chooseProvider());
+          }}
+        />
+      </Shell>
+    );
   }
 
   if (!deployment || !unlockd) {
@@ -194,7 +215,19 @@ export function App() {
         )}
       </section>
 
-      <Protocol unlockd={unlockd} fees={fees} />
+      <Protocol
+        unlockd={unlockd}
+        fees={fees}
+        providerLabel={choice?.label ?? ""}
+        onForgetKey={
+          hasSavedKey()
+            ? () => {
+                forgetBlockfrostKey();
+                setChoice(chooseProvider());
+              }
+            : undefined
+        }
+      />
     </Shell>
   );
 }
@@ -245,6 +278,44 @@ function Shell(props: {
         <a href="https://github.com/xhanny6969/singkal-defi">Source code on GitHub</a>
       </footer>
     </>
+  );
+}
+
+function KeyForm({ onSave }: { onSave: (key: string) => void }) {
+  const [key, setKey] = useState("");
+  const valid = /^preprod[A-Za-z0-9]{20,}$/.test(key.trim());
+  return (
+    <section className="notice">
+      <h1>Connect this page to preprod</h1>
+      <p>
+        This hosted copy has no chain provider of its own. Paste a Blockfrost project id for the
+        preprod network (free at blockfrost.io). It is kept in this browser only and sent to
+        Blockfrost alone. Running <code>just frontend</code> locally needs no key.
+      </p>
+      <form
+        className="issue-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (valid) onSave(key);
+        }}
+      >
+        <label htmlFor="bf-key">Blockfrost preprod project id</label>
+        <input
+          id="bf-key"
+          value={key}
+          onChange={(e) => setKey(e.target.value)}
+          placeholder="preprod…"
+          autoComplete="off"
+          spellCheck={false}
+        />
+        {key !== "" && !valid && (
+          <p className="error-line">A preprod project id starts with "preprod" followed by letters and digits.</p>
+        )}
+        <button type="submit" className="button primary" disabled={!valid}>
+          Save key and load the protocol
+        </button>
+      </form>
+    </section>
   );
 }
 
@@ -529,8 +600,9 @@ function Issue(props: {
         <label htmlFor="holder">Holder address (optional, preprod)</label>
         <input id="holder" value={holder} onChange={(e) => setHolder(e.target.value.trim())} placeholder="addr_test1…" />
         <p className="muted">
-          Mint fee: {props.fees.kind === "ready" ? ada(props.fees.value.mintFee) : "reading …"}. The lock keeps{" "}
-          {ada(2n * ADA)} extra for the ledger's minimum, returned on the final claim.
+          Mint fee: {props.fees.kind === "ready" ? ada(props.fees.value.mintFee) : "reading …"}, paid to the
+          protocol treasury. The vested ada also covers the ledger's minimum for the lock; streams under{" "}
+          {ada(2n * ADA)} are topped up to it.
         </p>
         <button type="submit" className="button primary" disabled={props.busy || !valid || !props.wallet}>
           {props.wallet ? "Issue stream" : "Connect a wallet to issue"}
@@ -540,7 +612,17 @@ function Issue(props: {
   );
 }
 
-function Protocol({ unlockd, fees }: { unlockd: Unlockd; fees: Load<FeeConfig> }) {
+function Protocol({
+  unlockd,
+  fees,
+  providerLabel,
+  onForgetKey,
+}: {
+  unlockd: Unlockd;
+  fees: Load<FeeConfig>;
+  providerLabel: string;
+  onForgetKey?: () => void;
+}) {
   const s = useMemo(() => deriveScripts(unlockd.deployment), [unlockd]);
   const rows: [string, string, string][] = [
     ["Vesting script (ContractsLibrary)", s.vestingAddress, explorer.address(s.vestingAddress)],
@@ -575,7 +657,17 @@ function Protocol({ unlockd, fees }: { unlockd: Unlockd; fees: Load<FeeConfig> }
           </tr>
           <tr>
             <th scope="row">Chain provider</th>
-            <td>{providerLabel()}</td>
+            <td>
+              {providerLabel}
+              {onForgetKey && (
+                <>
+                  {" "}
+                  <button type="button" className="link-button" onClick={onForgetKey}>
+                    Forget the saved key
+                  </button>
+                </>
+              )}
+            </td>
           </tr>
         </tbody>
       </table>

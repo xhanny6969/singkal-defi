@@ -30,6 +30,22 @@ export default defineConfig({
   server: {
     port: 5173,
     fs: { allow: [resolve(__dirname, "..")] },
+    // Koios' public tier answers browsers without an Access-Control-Allow-Origin
+    // header, so `just frontend` reaches it through this same-origin proxy.
+    proxy: {
+      "/koios": {
+        target: "https://preprod.koios.rest",
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/koios/, "/api/v1"),
+        configure: (proxy) => {
+          proxy.on("proxyReq", (req) => {
+            // Koios rejects an empty bearer token; keep a real one if set.
+            const auth = req.getHeader("authorization");
+            if (typeof auth === "string" && /Bearer (undefined)?$/.test(auth)) req.removeHeader("authorization");
+          });
+        },
+      },
+    },
   },
   build: {
     target: "es2022",

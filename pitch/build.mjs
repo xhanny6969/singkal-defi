@@ -23,12 +23,22 @@ if (existsSync(depPath)) {
   const dep = JSON.parse(readFileSync(depPath, "utf8"));
   const s = dep.scripts ?? {};
   const tx = dep.transactions ?? {};
+  const keys = Object.keys(tx);
+  const first = (prefix) => keys.find((k) => k.startsWith(prefix));
+  const last = (prefix) => [...keys].reverse().find((k) => k.startsWith(prefix));
+  const story = [
+    ["Tx: fee settings launched", first("launchSettings")],
+    ["Tx: position script registered", first("registerPosition")],
+    ["Tx: stream issued", first("mint:")],
+    ["Tx: stream bought by a second wallet", first("buy:")],
+    ["Tx: final claim, token pair burned", last("claim:")],
+  ];
   const entries = [
     ["Vesting script (ContractsLibrary)", s.vestingAddress],
     ["Position policy id (new)", s.positionPolicy],
     ["Market script (new)", s.marketAddress],
     ["Fee settings (ContractsLibrary)", s.settingsAddress],
-    ...Object.entries(tx).slice(0, 6).map(([k, v]) => [`Tx: ${k}`, v]),
+    ...story.map(([label, key]) => [label, key && tx[key]]),
   ].filter(([, v]) => v);
   rows = entries.map(([k, v]) => `<tr><th>${k}</th><td><code>${short(String(v))}</code></td></tr>`).join("\n    ");
 }

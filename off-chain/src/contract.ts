@@ -249,10 +249,20 @@ export type UnlockdProvider = IFetcher & ISubmitter;
  * which the public tier answers with 403 (and every read silently comes back
  * empty); the `(network)` form without a token sends no header.
  */
-export function koiosProvider(network: "preview" | "preprod" | "mainnet", apiKey?: string): UnlockdProvider {
+export function koiosProvider(
+  network: "preview" | "preprod" | "mainnet",
+  apiKey?: string,
+  /** Another base URL for the same API, e.g. a same-origin proxy in a browser. */
+  baseUrl?: string,
+): UnlockdProvider {
   const name = network === "mainnet" ? "api" : network;
   const Ctor = KoiosProvider as unknown as new (network: string, token?: string) => UnlockdProvider;
-  return apiKey ? new Ctor(name, apiKey) : new Ctor(name);
+  const provider = apiKey ? new Ctor(name, apiKey) : new Ctor(name);
+  if (baseUrl) {
+    (provider as unknown as { _axiosInstance: { defaults: { baseURL: string } } })._axiosInstance.defaults.baseURL =
+      baseUrl;
+  }
+  return provider;
 }
 
 export interface UnlockdInput {
