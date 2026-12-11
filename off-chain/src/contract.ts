@@ -84,6 +84,9 @@ export const SETTINGS_TOKEN_NAME = "73657474696e6773";
 /** Ada kept on vesting locks and continuations (min-UTxO head-room). */
 export const LOCK_MIN_LOVELACE = 2_000_000n;
 
+/** Ada kept on the settings UTxO (NFT + inline fee configuration). */
+export const SETTINGS_MIN_LOVELACE = 3_000_000n;
+
 /**
  * How far in the past a transaction's validity starts. Nodes check the lower
  * bound against their own (lagging) tip, so "now" is unsafe; the on-chain
@@ -241,8 +244,11 @@ export interface UnlockdInput {
   provider: UnlockdProvider;
   /** "preprod", "preview", "mainnet", or a devnet's customNetwork(...). */
   network: NetworkInput;
-  /** MeshWallet (backend) or CIP-30 api (frontend): pays, signs, gets change. */
-  wallet: TxWallet;
+  /**
+   * MeshWallet (backend) or CIP-30 api (frontend): pays, signs, gets change.
+   * Optional: without one, only the chain reads work.
+   */
+  wallet?: TxWallet;
   deployment: UnlockdDeployment;
   /** Override VALIDITY_LAG_MS (a fresh devnet has little slot history). */
   validityLagMs?: number;
@@ -286,13 +292,13 @@ export class Unlockd {
   readonly scripts: UnlockdScripts;
   readonly deployment: UnlockdDeployment;
   private readonly provider: UnlockdProvider;
-  private readonly wallet: TxWallet;
+  private readonly maybeWallet?: TxWallet;
   private readonly validityLagMs: number;
 
   constructor(input: UnlockdInput) {
     this.validityLagMs = input.validityLagMs ?? VALIDITY_LAG_MS;
     this.provider = input.provider;
-    this.wallet = input.wallet;
+    this.maybeWallet = input.wallet;
     this.deployment = input.deployment;
     this.builder = new TxBuilder({ network: input.network, provider: input.provider });
     this.scripts = deriveScripts(input.deployment);
@@ -322,6 +328,11 @@ export class Unlockd {
     return slotStart(this.builder, Date.now() - this.validityLagMs);
   }
 
+  private get wallet(): TxWallet {
+    if (!this.maybeWallet) throw new Error("Connect a wallet first");
+    return this.maybeWallet;
+  }
+
   private async payer() {
     return this.builder.readPayer(this.wallet);
   }
@@ -348,6 +359,9 @@ export class Unlockd {
         datum: { current: protocolSettingsToData(fees), next: null, nextApply: null },
         applyAuth: this.deployment.settings.applyAuth,
         networkId: this.deployment.networkId,
+        // The library default (1.5 ada) is below min-UTxO once the datum
+        // carries a fee config with a full address.
+        minUtxoLovelace: SETTINGS_MIN_LOVELACE,
       }),
       { payer: this.wallet },
     );

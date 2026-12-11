@@ -64,6 +64,9 @@ jobs:
           CARDANO_INIT_REQUIRE_DEVNET: "1"
         run: just test
 
+      - name: Frontend production build
+        run: just frontend-build
+
       - name: Preserve devnet diagnostics
         if: always()
         uses: actions/upload-artifact@v4

@@ -1,0 +1,17 @@
+# Frontend component (Vite + React): the Unlockd web app on Cardano preprod.
+# Reads ../deployments/preprod.json and the off-chain sources in ../off-chain/src.
+# Provider keys come from .env.local (see .env.example); with none, Koios is used.
+
+_install:
+    @if [ ! -d node_modules ] || [ package.json -nt node_modules ]; then npm install --no-fund --no-audit --loglevel=error; fi
+
+# Development server on http://localhost:5173
+dev: _install
+    npm run dev -- --host 127.0.0.1
+
+# Production build into dist/
+build: _install
+    @npm run --silent build
+
+clean:
+    @rm -rf node_modules dist

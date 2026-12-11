@@ -43,7 +43,17 @@ build: build-on-chain build-off-chain
 test: build-on-chain test-on-chain test-off-chain test-integration
     @echo '{{BOLD + BLACK + BG_GREEN}}  ✓  All tests passed  {{NORMAL}}'
 
+# --- Frontend (Vite + React, Cardano preprod) ---
+# One command: build the blueprint and the off-chain library, then serve the app.
+frontend: build
+    @echo '{{BOLD + CYAN}}▶ frontend · http://127.0.0.1:5173 · preprod{{NORMAL}}'
+    @just -f frontend/Justfile dev
+
+frontend-build: build
+    @just -f frontend/Justfile build
+
 clean:
+    just -f frontend/Justfile clean
     just -f on-chain/Justfile clean
     just -f off-chain/Justfile clean
     just -f devnet/Justfile clean
