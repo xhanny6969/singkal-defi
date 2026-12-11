@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Unlockd: pitch deck</title>
+<style>
+  @page { size: 1280px 720px; margin: 0; }
+  :root {
+    --paper: #f5f2ea; --ink: #1b1e1a; --muted: #5a5f57; --rule: #cfc9ba; --vested: #1f6b48;
+    --serif: Georgia, "Times New Roman", serif;
+    --sans: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--paper); color: var(--ink); font: 22px/1.45 var(--sans); }
+  .slide {
+    width: 1280px; height: 720px; padding: 64px 80px 56px; position: relative;
+    page-break-after: always; break-after: page; overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+  .slide:last-child { page-break-after: auto; break-after: auto; }
+  h1, h2 { font-family: var(--serif); font-weight: 400; margin: 0; }
+  h1 { font-size: 64px; line-height: 1.08; max-width: 15ch; }
+  h2 { font-size: 42px; line-height: 1.15; margin-bottom: 28px; max-width: 26ch; }
+  p { margin: 0 0 16px; max-width: 60ch; }
+  .kicker { font-size: 18px; color: var(--muted); margin-bottom: 18px; }
+  .foot { position: absolute; left: 80px; right: 80px; bottom: 28px; display: flex; justify-content: space-between;
+          font-size: 14px; color: var(--muted); border-top: 1px solid var(--rule); padding-top: 10px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; }
+  .cols3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
+  .box { border-top: 2px solid var(--ink); padding-top: 12px; }
+  .box h3 { font-family: var(--serif); font-weight: 400; font-size: 26px; margin: 0 0 8px; }
+  .box p { font-size: 19px; }
+  ul { margin: 0; padding-left: 22px; }
+  li { margin-bottom: 10px; }
+  .stream { margin: 26px 0 10px; height: 26px; border: 1.5px solid var(--ink); position: relative; }
+  .stream .fill { height: 100%; width: 42%; background: var(--vested); }
+  .stream .now { position: absolute; left: 42%; top: -9px; bottom: -9px; width: 3px; background: var(--ink); }
+  .scale { display: flex; justify-content: space-between; font-size: 16px; color: var(--muted); }
+  table { border-collapse: collapse; width: 100%; font-size: 17px; }
+  th, td { text-align: left; padding: 7px 10px 7px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  th { font-weight: 400; color: var(--muted); width: 34%; }
+  code { font-family: Consolas, "Courier New", monospace; font-size: 15px; overflow-wrap: anywhere; }
+  .big { font-family: var(--serif); font-size: 46px; color: var(--vested); }
+  .note { font-size: 16px; color: var(--muted); }
+  .flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 8px; }
+  .step { border: 1.5px solid var(--ink); padding: 14px 16px; min-height: 190px; }
+  .step b { font-family: var(--serif); font-weight: 400; font-size: 24px; display: block; margin-bottom: 6px; }
+  .step p { font-size: 17px; margin: 0; }
+  .lib { border-style: dashed; }
+  .legend { font-size: 15px; color: var(--muted); margin-top: 14px; }
+</style>
+</head>
+<body>
+
+<section class="slide">
+  <div class="kicker">Cardano DevX Hackathon · team SINGKAL ABADI</div>
+  <h1>Unlockd: sell a vesting stream before it unlocks.</h1>
+  <div class="stream"><div class="fill"></div><div class="now"></div></div>
+  <div class="scale"><span>start</span><span>now: 42% vested, the rest still locked</span><span>end</span></div>
+  <p style="margin-top:28px">A Cardano vesting lock whose beneficiary is a token. Whoever holds the token claims the stream, lists it, or sells it.</p>
+  <div class="foot"><span>singkalabadi@gmail.com</span><span>github.com/xhanny6969/singkal-defi</span></div>
+</section>
+
+<section class="slide">
+  <div class="kicker">The problem</div>
+  <h2>Locked tokens are welded to one wallet until the last day.</h2>
+  <div class="cols">
+    <div>
+      <p>Team allocations, investor tranches, advisor grants and ecosystem grants vest over months or years. On Cardano the vesting UTxO names its beneficiary by credential, so the stream cannot change hands.</p>
+      <p>A recipient who needs ada now has two options today: wait, or sell future tokens off-chain to someone who trusts them to deliver.</p>
+    </div>
+    <div>
+      <div class="box"><h3>For recipients</h3><p>No exit, no way to borrow against a stream, no way to move it to a new wallet.</p></div>
+      <div class="box" style="margin-top:22px"><h3>For buyers</h3><p>OTC deals on locked tokens carry full counterparty risk: the seller can simply not deliver.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span>Unlockd</span><span>2</span></div>
+</section>
+
+<section class="slide">
+  <div class="kicker">The product</div>
+  <h2>The beneficiary of the lock is a token, not a wallet.</h2>
+  <div class="flow">
+    <div class="step"><b>Issue</b><p>The issuer locks ada (or any token) on a linear schedule. Unlockd mints a holder token to the recipient.</p></div>
+    <div class="step"><b>Claim</b><p>The holder claims what has vested at any time. The holder token is the only thing that authorizes a claim.</p></div>
+    <div class="step"><b>List</b><p>The holder lists the token at a price. Buyers see the schedule, what is claimable and what is still locked.</p></div>
+    <div class="step"><b>Buy</b><p>The buyer pays; the contract checks the stream is live and backed; the token moves; the buyer claims the rest.</p></div>
+  </div>
+  <p class="legend">The issuer's lock is never touched by a sale. Settlement is atomic: no OTC trust, no escrow agent.</p>
+  <div class="foot"><span>Unlockd</span><span>3</span></div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Architecture</div>
+  <h2>Built on ContractsLibrary, not beside it.</h2>
+  <div class="flow">
+    <div class="step lib"><b>linear_vesting</b><p>ContractsLibrary, unchanged. Holds the stream; asks the beneficiary credential to authorize every claim (withdraw-0).</p></div>
+    <div class="step"><b>position</b><p>New. One script: mints the reference and holder tokens, and is the withdraw-0 that approves a claim only with the holder token.</p></div>
+    <div class="step"><b>market</b><p>New. Fixed-price sales of holder tokens, fees and payouts in tagged outputs, live-stream check at purchase.</p></div>
+    <div class="step lib"><b>settings_typed</b><p>ContractsLibrary, unchanged. Holds the fee configuration; changes wait a governance delay.</p></div>
+  </div>
+  <p class="legend">Dashed: ContractsLibrary v0.2.0 (script hashes match the published package). Solid: new for this hackathon. Scaffolded with cardano-init (Aiken + MeshJS + Yaci DevKit).</p>
+  <div class="foot"><span>Unlockd</span><span>4</span></div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Security</div>
+  <h2>Every rule has a test that attacks it.</h2>
+  <div class="cols">
+    <ul>
+      <li>One holder token authorizes one position, so it cannot satisfy two claims (double satisfaction of the authorizer).</li>
+      <li>The lock is validated at mint: schedule, sorted bundle, full funding, no stake credential. The library leaves this to off-chain code.</li>
+      <li>The reference token never leaves the lock through a claim; it is burned at the end.</li>
+      <li>Fees and payouts are tagged with a unique value, so one payment never settles two actions.</li>
+      <li>A purchase reads the live stream and rejects drained, cancelled or re-located ones.</li>
+    </ul>
+    <div>
+      <div class="big">{{AIKEN_TESTS}} Aiken tests</div>
+      <p class="note">Each negative test is the passing transaction with one change. Composition tests run the unchanged library validator on the same transactions.</p>
+      <div class="big" style="font-size:34px">End-to-end on a Yaci devnet</div>
+      <p class="note">CI runs deploy, issue, claim, list, buy, then a claim by the former holder (rejected on chain), then the final claim and burn.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Unlockd</span><span>5</span></div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Business model</div>
+  <h2>Two fees, paid on chain to the treasury.</h2>
+  <div class="cols">
+    <div>
+      <table>
+        <tr><th>Issue fee</th><td>Flat, per stream minted. 2 ada on preprod.</td></tr>
+        <tr><th>Market fee</th><td>1% of each sale, at least 2 ada.</td></tr>
+        <tr><th>Who pays</th><td>Issuers (projects, DAOs, launchpads) pay to issue; sellers pay on exit.</td></tr>
+        <tr><th>Cost to run</th><td>No servers hold funds. A static frontend and a chain provider plan.</td></tr>
+        <tr><th>Fee changes</th><td>Through the library settings contract, after a public delay.</td></tr>
+      </table>
+    </div>
+    <div>
+      <p><b>revenue = streams issued × issue fee + traded volume × 1%</b></p>
+      <p class="note">Worked example with assumed inputs, not a forecast: 400 streams issued and 1,500,000 ada traded in a month give 400 × 2 + 1,500,000 × 1% = 15,800 ada for that month.</p>
+      <p class="note">Unlockd has no users yet; it is a hackathon build on preprod. The inputs above are there to show how revenue scales, not to claim traction.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Unlockd</span><span>6</span></div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Who it is for</div>
+  <h2>Anyone who distributes or receives tokens over time.</h2>
+  <div class="cols3">
+    <div class="box"><h3>Token projects</h3><p>Issue team, investor and advisor allocations as Unlockd streams. Recipients get an exit without the project changing its schedule.</p></div>
+    <div class="box"><h3>DAOs and grant programs</h3><p>Pay grants as streams. A grantee can sell the tail of a grant to fund work today.</p></div>
+    <div class="box"><h3>Buyers</h3><p>Funds and traders buy future tokens at a discount, with the stream itself as settlement, not a promise.</p></div>
+  </div>
+  <div class="foot"><span>Unlockd</span><span>7</span></div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Roadmap to mainnet</div>
+  <h2>From preprod to a product projects can issue on.</h2>
+  <div class="cols">
+    <ul>
+      <li><b>Audit.</b> An external review of position and market, timed with the audit of ContractsLibrary vesting and settings.</li>
+      <li><b>Multi-asset issuing in the app.</b> The contracts already vest any bundle of native tokens; the frontend issues ada only today.</li>
+      <li><b>Offers and auctions</b> next to fixed-price listings.</li>
+    </ul>
+    <ul>
+      <li><b>Splitting a stream</b> so a holder can sell part of it.</li>
+      <li><b>Streams as collateral</b>: lending markets can hold a holder token as a loan's collateral and claim on default.</li>
+      <li><b>Issuer dashboard</b> for projects running many vesting schedules, as a paid tier.</li>
+    </ul>
+  </div>
+  <div class="foot"><span>Unlockd</span><span>8</span></div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Live on preprod</div>
+  <h2>Deployed and exercised on Cardano preprod.</h2>
+  <table>
+    {{PREPROD_ROWS}}
+  </table>
+  <p class="note" style="margin-top:16px">Run it: <code>just build</code>, <code>just test</code>, <code>just frontend</code>. Full addresses and transactions are in the README.</p>
+  <div class="foot"><span>Unlockd · SINGKAL ABADI · singkalabadi@gmail.com</span><span>9</span></div>
+</section>
+
+</body>
+</html>

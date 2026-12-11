@@ -52,6 +52,10 @@ frontend: build
 frontend-build: build
     @just -f frontend/Justfile build
 
+# --- Pitch deck: pitch/deck.html -> pitch/pitch-deck.pdf (headless Chrome/Edge) ---
+pitch:
+    node pitch/build.mjs
+
 clean:
     just -f frontend/Justfile clean
     just -f on-chain/Justfile clean
