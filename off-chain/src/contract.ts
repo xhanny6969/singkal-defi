@@ -35,6 +35,7 @@ import {
   guard,
   type IFetcher,
   type ISubmitter,
+  KoiosProvider,
   mConStr0,
   mint,
   type NetworkInput,
@@ -241,6 +242,18 @@ export interface Listing {
 }
 
 export type UnlockdProvider = IFetcher & ISubmitter;
+
+/**
+ * Koios for a public network, with or without an API key. MeshJS 2.0.1's
+ * `new KoiosProvider(url)` always sends `Authorization: Bearer undefined`,
+ * which the public tier answers with 403 (and every read silently comes back
+ * empty); the `(network)` form without a token sends no header.
+ */
+export function koiosProvider(network: "preview" | "preprod" | "mainnet", apiKey?: string): UnlockdProvider {
+  const name = network === "mainnet" ? "api" : network;
+  const Ctor = KoiosProvider as unknown as new (network: string, token?: string) => UnlockdProvider;
+  return apiKey ? new Ctor(name, apiKey) : new Ctor(name);
+}
 
 export interface UnlockdInput {
   /** Share it with a MeshWallet: a submit through it clears the UTxO cache. */

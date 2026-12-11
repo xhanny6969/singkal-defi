@@ -3,7 +3,7 @@
 import { core } from "@meshsdk/core";
 
 export * from "./contract.js";
-export { BlockfrostProvider, KoiosProvider } from "@meshsdk/core";
+export { BlockfrostProvider } from "@meshsdk/core";
 export type { BuiltTx, TxWallet } from "@meshsdk/core";
 export { vestedQuantity } from "@contracts-library/meshjs";
 

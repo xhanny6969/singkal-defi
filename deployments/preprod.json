@@ -1,0 +1,38 @@
+{
+  "network": "preprod",
+  "networkId": 0,
+  "settings": {
+    "seed": {
+      "txHash": "102e21d776ace1798626dc033ca6e0b5ad1dd61ff3e69c9aa5a18c056e68e134",
+      "outputIndex": 0
+    },
+    "proposeAuth": {
+      "kind": "key",
+      "hash": "a2fab7d41e535bc9dd267a25644b0c48f76c0979f5c6765daa70cdc9"
+    },
+    "applyAuth": {
+      "kind": "key",
+      "hash": "a2fab7d41e535bc9dd267a25644b0c48f76c0979f5c6765daa70cdc9"
+    },
+    "applyDelay": 3600000,
+    "tokenName": "73657474696e6773"
+  },
+  "scripts": {
+    "settingsPolicy": "20acbfa284e5392c06101c18ec628ac321071ef4f6c28011b8990208",
+    "settingsAddress": "addr_test1wqs2e0azsnjnjtqxzqwp3mrz3tpjzpc77nmv9qq3hzvsyzq2t8xnr",
+    "vestingHash": "22de5b9b3db7c2e9f7cef943d5c8a6e667193114328c9676276a8bb1",
+    "vestingAddress": "addr_test1wq3dukum8kmu960hemu584wg5mnxwxf3zsege9nkya4ghvg0mmkaq",
+    "positionPolicy": "57ae40cd968edbd2b4132f30dfe1191fd736cf7bd734ae8974c5ab23",
+    "marketHash": "8e0c44ab61cf338bf9a83470aaa2b04db86d2a79cb4314dc02e20a84",
+    "marketAddress": "addr_test1wz8qc39tv88n8zle4q68p24zkpxmsmf20895x9xuqt3q4pqpqxzvp"
+  },
+  "transactions": {
+    "launchSettings": "c05abb376378a63e27729364c0b519ceb2ae035cb109e3c17a0adc19960a7f29",
+    "registerPosition": "a6eda4f1f48e0423fd6c799a0f771771eb83b96b0cf2ecacc607b791a491dd7f",
+    "mint:998cc510": "7518b7d62b36e6f901954bac8824fb1ad4b401b04985d09a7b2a83488ee18298",
+    "claim:998cc510": "3197f1e846127b3d4cdba8ad6cb29d9c86c93af13d58fa68a7fdd6d244f3124d",
+    "list:998cc510": "0f88e6981419312b1258ccc1d092f08b2a44e9cf40c3066fbdb240385c63f9fc",
+    "buy:998cc510 (buyer)": "91a17e544d4ba1f3e628009ed971d502e58c13be8acf29398c3b4534db45b8a2",
+    "claim:998cc510 (buyer)": "3103fc5cd9356f2ed4beb9fe3d06fe2bb9d7a3d91527a5b240510bdc87e00fe8"
+  }
+}

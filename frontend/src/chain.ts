@@ -2,7 +2,7 @@
 // chosen from the environment, and CIP-30 wallet discovery.
 import {
   BlockfrostProvider,
-  KoiosProvider,
+  koiosProvider,
   type TxWallet,
   Unlockd,
   type UnlockdDeployment,
@@ -37,8 +37,7 @@ export function createProvider(): UnlockdProvider {
       `https://${env.VITE_DEMETER_API_KEY}.cardano-preprod.blockfrost-m1.demeter.run/api/v0`,
     );
   }
-  if (env.VITE_KOIOS_API_KEY) return new KoiosProvider("preprod", env.VITE_KOIOS_API_KEY);
-  return new KoiosProvider("https://preprod.koios.rest/api/v1");
+  return koiosProvider("preprod", env.VITE_KOIOS_API_KEY || undefined);
 }
 
 export const provider = createProvider();

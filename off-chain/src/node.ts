@@ -1,18 +1,17 @@
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
   BlockfrostProvider,
   customNetwork,
-  KoiosProvider,
   MeshWallet,
   type NetworkInput,
   YaciProvider,
 } from "@meshsdk/core";
 import { config as loadDotenv } from "dotenv";
 
-import { Unlockd, type UnlockdDeployment, type UnlockdProvider } from "./contract.js";
+import { koiosProvider, Unlockd, type UnlockdDeployment, type UnlockdProvider } from "./contract.js";
 
 // Node-only helpers: configuration from the environment, provider + wallet
 // wiring, and the deployment record. Frontends import the package root.
@@ -79,12 +78,6 @@ export function loadEnv(envFiles = ["../.env", ".env.local", ".env"]): EnvResult
   };
 }
 
-const KOIOS_URL: Record<Network, string> = {
-  preview: "https://preview.koios.rest/api/v1",
-  preprod: "https://preprod.koios.rest/api/v1",
-  mainnet: "https://api.koios.rest/api/v1",
-};
-
 export function createProvider(config: ProviderConfig): UnlockdProvider {
   switch (config.kind) {
     case "yaci":
@@ -94,9 +87,7 @@ export function createProvider(config: ProviderConfig): UnlockdProvider {
     case "demeter":
       return new BlockfrostProvider(config.url);
     case "koios":
-      return config.apiKey
-        ? new KoiosProvider(config.network === "mainnet" ? "api" : config.network, config.apiKey)
-        : new KoiosProvider(KOIOS_URL[config.network]);
+      return koiosProvider(config.network, config.apiKey);
   }
 }
 
@@ -156,7 +147,9 @@ export function readDeployment(network: string): DeploymentRecord | undefined {
 }
 
 export function writeDeployment(record: DeploymentRecord): void {
-  writeFileSync(deploymentPath(record.network), `${JSON.stringify(record, null, 2)}\n`);
+  const path = deploymentPath(record.network);
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, `${JSON.stringify(record, null, 2)}\n`);
 }
 
 /** Provider + wallet + Unlockd for a deployment, from the environment. */

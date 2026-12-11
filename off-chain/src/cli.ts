@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
-import { MeshWallet } from "@meshsdk/core";
+import { MeshWallet, output } from "@meshsdk/core";
 import type { BuiltTx } from "@meshsdk/core";
 
 import { deriveScripts, hasBundledBlueprint, paymentKeyHash, Unlockd } from "./contract.js";
@@ -36,7 +36,8 @@ function usage(): never {
   claim <id>                 claim what has vested (burns the pair at the end)
   list <id> <ada>            list a position for sale
   buy <id>                   buy the listing of a position
-  delist <id>                withdraw your listing`);
+  delist <id>                withdraw your listing
+  send <address> <ada>       fund another test wallet`);
   process.exit(1);
 }
 
@@ -71,14 +72,36 @@ function requireDeployment(env: UnlockdEnv): DeploymentRecord {
   return dep;
 }
 
+/**
+ * Build with retries: a public indexer can lag a few seconds behind the
+ * transaction we just waited for, so the first build may still see its inputs.
+ */
+async function retry<T>(build: () => Promise<T>, tries = 3): Promise<T> {
+  for (let i = 1; ; i++) {
+    try {
+      return await build();
+    } catch (err) {
+      if (i >= tries) throw err;
+      console.log(`  build failed (${err instanceof Error ? err.message.slice(0, 120) : err}); retrying in 15 s`);
+      await new Promise((r) => setTimeout(r, 15_000));
+    }
+  }
+}
+
 async function send(label: string, built: BuiltTx, dep?: DeploymentRecord): Promise<string> {
   await built.sign();
   await built.submit();
   console.log(`  ${label}: submitted ${built.txHash}, waiting for inclusion ...`);
   await built.awaitInclusion({ timeoutMs: 300_000 });
   console.log(`  ${label}: included`);
+  // Let the indexer catch up, so the next command does not select an input
+  // this transaction just spent.
+  await new Promise((r) => setTimeout(r, 20_000));
   if (dep) {
-    dep.transactions = { ...dep.transactions, [label]: built.txHash };
+    const base = role === "issuer" ? label : `${label} (${role})`;
+    let key = base;
+    for (let n = 2; dep.transactions?.[key]; n++) key = `${base} #${n}`;
+    dep.transactions = { ...dep.transactions, [key]: built.txHash };
     writeDeployment(dep);
   }
   return built.txHash;
@@ -226,6 +249,16 @@ async function main() {
       await send(`mint:${positionId.slice(0, 8)}`, built, dep);
       return;
     }
+    case "send": {
+      // Fund another test wallet, e.g. the buyer: send <address> <ada>
+      const to = rest[0] ?? usage();
+      const amount = BigInt(Math.round(Number(rest[1] ?? usage()) * 1e6));
+      const built = await unlockd.builder.build([output({ address: to, value: { lovelace: amount } })], {
+        payer: wallet,
+      });
+      await send("send", built);
+      return;
+    }
     case "positions": {
       for (const p of await unlockd.positions()) {
         console.log(`${p.id}  ${new Date(p.datum.startTime).toISOString()} -> ${new Date(p.datum.endTime).toISOString()}  ${JSON.stringify(p.utxo.value, (_, v) => (typeof v === "bigint" ? v.toString() : v))}`);
@@ -240,13 +273,13 @@ async function main() {
     }
     case "claim": {
       const id = rest[0] ?? usage();
-      await send(`claim:${id.slice(0, 8)}`, await unlockd.claim(id), dep);
+      await send(`claim:${id.slice(0, 8)}`, await retry(() => unlockd.claim(id)), dep);
       return;
     }
     case "list": {
       const id = rest[0] ?? usage();
       const price = BigInt(Math.round(Number(rest[1] ?? usage()) * 1e6));
-      await send(`list:${id.slice(0, 8)}`, await unlockd.list(id, price), dep);
+      await send(`list:${id.slice(0, 8)}`, await retry(() => unlockd.list(id, price)), dep);
       return;
     }
     case "buy":
@@ -254,7 +287,7 @@ async function main() {
       const id = rest[0] ?? usage();
       const listing = (await unlockd.listings()).find((l) => l.datum.positionId === id);
       if (!listing) throw new Error(`No listing for position ${id}`);
-      const built = command === "buy" ? await unlockd.buy(listing) : await unlockd.delist(listing);
+      const built = await retry(() => (command === "buy" ? unlockd.buy(listing) : unlockd.delist(listing)));
       await send(`${command}:${id.slice(0, 8)}`, built, dep);
       return;
     }
