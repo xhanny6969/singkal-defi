@@ -108,6 +108,14 @@ fn with_datum(datum: VestingDatum) -> Transaction {
   )
 }
 
+// ------------------------------------------------------------- ids ----------
+
+/// Same bytes as `positionIdFromSeed` in off-chain/src/data.ts (the off-chain
+/// unit tests assert the same constant).
+test position_id_matches_off_chain() {
+  position_id(fx.seed()) == #"d7fe829bc1202d4b45654a9f8d017ed3132639e28f419564a348a8c6"
+}
+
 // ----------------------------------------------------------------- mint -----
 
 test mint_ok() {

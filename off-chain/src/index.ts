@@ -1,9 +1,5 @@
-// Library entry point. Re-exports the framework-agnostic core so the package
-// can be imported from a backend or a frontend:
+// Library entry point (browser-safe). Node-only helpers (environment, wallet
+// from a mnemonic, deployment files) live behind the "./node" subpath.
 //
-//   import { GiftCardContract, getGiftCardValidators } from "singkal-defi-off-chain";
-//
-// Node-only helpers (reading the blueprint from disk, building a wallet from
-// environment variables) live behind the "singkal-defi-off-chain/node"
-// subpath so they never reach a browser bundle.
+//   import { Unlockd, deriveScripts } from "singkal-defi-off-chain";
 export * from "./contract.js";

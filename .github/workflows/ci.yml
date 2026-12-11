@@ -1,0 +1,75 @@
+# `just build` + `just test` on every push, with a live Yaci DevKit devnet.
+# CARDANO_INIT_REQUIRE_DEVNET=1 turns every graceful devnet skip into a failure,
+# so a green run proves the end-to-end round-trip actually ran.
+name: ci
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Install just
+        uses: extractions/setup-just@v4
+
+      # @contracts-library/meshjs needs Node 22+.
+      - name: Install Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      # yaci-cli and yaci-store are JVM services.
+      - name: Install JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install Aiken
+        uses: aiken-lang/setup-aiken@v1
+        with:
+          version: v1.1.24
+
+      - name: Install yaci-devkit
+        id: yaci
+        run: |
+          npm install -g @bloxbean/yaci-devkit@0.12
+          devkit_version=$(npm list -g @bloxbean/yaci-devkit --json | node -pe 'JSON.parse(require("fs").readFileSync(0, "utf8")).dependencies["@bloxbean/yaci-devkit"].version')
+          echo "version=$devkit_version" >> "$GITHUB_OUTPUT"
+
+      - name: Cache yaci-cli downloads
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.yaci-cli/cardano-node
+            ~/.yaci-cli/components
+          key: yaci-downloads-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.yaci.outputs.version }}
+
+      - name: just build
+        run: just build
+
+      - name: just test (unit + attack tests + Yaci devnet end-to-end)
+        env:
+          CARDANO_INIT_REQUIRE_DEVNET: "1"
+        run: just test
+
+      - name: Preserve devnet diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: devnet-diagnostics
+          include-hidden-files: true
+          path: devnet/.yaci-devnet.log
+          if-no-files-found: ignore
+          retention-days: 14
