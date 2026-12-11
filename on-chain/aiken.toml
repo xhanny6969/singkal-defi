@@ -1,18 +1,25 @@
-name = "singkal-defi/on-chain"
-version = "0.0.0"
+name = "singkal-abadi/unlockd"
+version = "0.1.0"
 compiler = "v1.1.24"
 plutus = "v3"
 license = "Apache-2.0"
-description = "On-chain validators for singkal-defi"
+description = "Unlockd: tokenized, tradable linear-vesting positions built on ContractsLibrary"
 
 [repository]
-user = "singkal-defi"
-project = "on-chain"
+user = "xhanny6969"
+project = "singkal-defi"
 platform = "github"
 
 [[dependencies]]
 name = "aiken-lang/stdlib"
 version = "v4.0.0"
+source = "github"
+
+# ContractsLibrary on-chain layer: linear vesting, settings, pluggable
+# authorization and the withdraw-0 helpers that Unlockd composes.
+[[dependencies]]
+name = "input-output-hk/contracts-library-aiken"
+version = "v0.2.0"
 source = "github"
 
 [config]

@@ -23,3 +23,7 @@ off-chain/.env
 # OS
 .DS_Store
 Thumbs.db
+
+# Aiken writes its blueprint here; the shared copy is blueprint/plutus.json
+on-chain/plutus.json
+.yaci-devnet.log
