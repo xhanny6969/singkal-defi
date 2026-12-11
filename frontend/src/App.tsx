@@ -209,7 +209,7 @@ export function App() {
             fees={fees}
             busy={busy}
             onIssue={(input) =>
-              run("Stream issued", async () => (await unlockd.mintPosition(input)).built)
+              run("Issue", async () => (await unlockd.mintPosition(input)).built)
             }
           />
         )}
@@ -239,11 +239,23 @@ function Shell(props: {
   children: React.ReactNode;
 }) {
   const [wallets, setWallets] = useState<InjectedWallet[]>([]);
+  const connected = props.wallet !== null;
   useEffect(() => {
-    // Wallet extensions inject themselves shortly after load.
-    const t = setTimeout(() => setWallets(injectedWallets()), 300);
-    return () => clearTimeout(t);
-  }, []);
+    // Wallet extensions inject themselves after load, some of them late:
+    // keep looking every 2 seconds until a wallet is connected.
+    if (connected) return;
+    const scan = () =>
+      setWallets((prev) => {
+        const next = injectedWallets();
+        return next.map((w) => w.key).join() === prev.map((w) => w.key).join() ? prev : next;
+      });
+    const first = setTimeout(scan, 300);
+    const again = setInterval(scan, 2000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(again);
+    };
+  }, [connected]);
   return (
     <>
       <header className="top">

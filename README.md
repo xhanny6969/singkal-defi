@@ -164,7 +164,22 @@ Live transactions (two test wallets, the issuer and a buyer):
 | Buy by a second wallet (seller paid 58, treasury 2) | [`91a17e54…b8a2`](https://preprod.cardanoscan.io/transaction/91a17e544d4ba1f3e628009ed971d502e58c13be8acf29398c3b4534db45b8a2) |
 | Partial claim by the buyer, the new holder | [`3103fc5c…00fe8`](https://preprod.cardanoscan.io/transaction/3103fc5cd9356f2ed4beb9fe3d06fe2bb9d7a3d91527a5b240510bdc87e00fe8) |
 | Final claim by the buyer, pair burned | [`6adafedc…9cf4`](https://preprod.cardanoscan.io/transaction/6adafedc3fcbdaeed641080021043804a8e5185377c38e6f42fa0bbb51319cf4) |
-| Issue stream `d211c9a7…` (50 tada over 3 days), listed for 35 tada and left open for anyone to buy | [`fe55f1b3…a7d8`](https://preprod.cardanoscan.io/transaction/fe55f1b365646e630a5397ca41692546bceb3277d00c578a457fdff4687da7d8), [`c3ce9e37…9471`](https://preprod.cardanoscan.io/transaction/c3ce9e3785c42913ce01bf75f60b5443961c336fbe794e521380a5bd3d7d9471) |
+| Issue stream `d211c9a7…` (50 tada over 3 days), first listed for 35 tada | [`fe55f1b3…a7d8`](https://preprod.cardanoscan.io/transaction/fe55f1b365646e630a5397ca41692546bceb3277d00c578a457fdff4687da7d8), [`c3ce9e37…9471`](https://preprod.cardanoscan.io/transaction/c3ce9e3785c42913ce01bf75f60b5443961c336fbe794e521380a5bd3d7d9471) |
+
+The same actions made by clicking through the web app (`just frontend`,
+buyer test wallet, transactions built and signed in the browser):
+
+| Button | Transaction |
+|---|---|
+| Market: "Buy this stream for 35 ada" | [`0c5305f8…7867`](https://preprod.cardanoscan.io/transaction/0c5305f8956c93f50943436e1af162acbfd28bef75205d24afec186f4ef57867) |
+| Your streams: "Claim 0.34 ada" | [`72b36e69…a70d`](https://preprod.cardanoscan.io/transaction/72b36e69a55d200540e336687daca4e79b8f1a36db0a4fb2daaf27159d73a70d) |
+| Your streams: "List for sale" (30 tada) | [`b461615f…7fad`](https://preprod.cardanoscan.io/transaction/b461615f2ad1a5cd1c15a7ca7bacd03891257311284240304d6b42acc7a17fad) |
+| Issue a stream: "Issue stream" (5 tada over 60 minutes) | [`019a3813…1c8e`](https://preprod.cardanoscan.io/transaction/019a38139f3d8ff8e266041e8f27a7ddc489beeaf9b5c3a5df016cdf79d61c8e) |
+| Market: "Withdraw listing" | [`b941daf1…cdf1`](https://preprod.cardanoscan.io/transaction/b941daf1fdd5cb48965d0c74f85eb0e91ffc15a5766988de275fd07a0a0acdf1) |
+| Your streams: "List for sale" again (30 tada), left open for anyone to buy | [`a2596e12…117e`](https://preprod.cardanoscan.io/transaction/a2596e121550d2f825d20e3c3f784d2b114402349f9ca46c4fcd57dcd71b117e) |
+
+Through Koios the page can wait a few minutes for a confirmation: the
+indexer behind `tx_info` lags the chain tip.
 
 ## Run it
 
